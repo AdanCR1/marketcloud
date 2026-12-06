@@ -9,6 +9,7 @@ import {
   FiPackage,
   FiFileText,
   FiMapPin,
+  FiUser,
 } from 'react-icons/fi';
 import { listSales, markOrderShipped } from '../../lib/commerce/client';
 import { formatBOB, type PurchaseOrder } from '../../lib/types/commerce';
@@ -73,6 +74,34 @@ function getOrderBadge(status: string) {
   }
 }
 
+function getPaymentBadge(order: PurchaseOrder) {
+  if (order.payment_status === 'REFUNDED') {
+    return {
+      label: 'Reembolsado',
+      className: 'bg-purple-50 text-purple-700 border-purple-200',
+    };
+  }
+  if (
+    order.payment_status === 'PAID' ||
+    ['PAID', 'SHIPPED', 'COMPLETED', 'DISPUTED'].includes(order.status)
+  ) {
+    return {
+      label: 'Pagado',
+      className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    };
+  }
+  if (order.status === 'CANCELLED' || order.status === 'EXPIRED') {
+    return {
+      label: 'Sin pago',
+      className: 'bg-slate-100 text-slate-600 border-slate-200',
+    };
+  }
+  return {
+    label: 'Pago pendiente',
+    className: 'bg-amber-50 text-amber-800 border-amber-200',
+  };
+}
+
 export function OrderManager() {
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -133,7 +162,7 @@ export function OrderManager() {
         </button>
       </div>
 
-      {/* Filtros de estado con fondo sólido suave */}
+      {/* Filtros de estado */}
       <div className="flex flex-wrap gap-2">
         {STATUS_FILTERS.map((f) => {
           const count = f.key ? orders.filter((o) => o.status === f.key).length : orders.length;
@@ -193,10 +222,9 @@ export function OrderManager() {
       {/* Tarjetas de Pedidos */}
       <div className="space-y-4">
         {shown.map((o) => {
-          const isPaid =
-            o.payment_status === 'PAID' ||
-            ['PAID', 'SHIPPED', 'COMPLETED', 'DISPUTED'].includes(o.status);
+          const paymentBadge = getPaymentBadge(o);
           const isVoided = o.status === 'CANCELLED' || o.status === 'EXPIRED';
+          const buyerLabel = o.customer_name?.trim() || `Cliente #${o.customer_id.slice(0, 8)}`;
 
           return (
             <article key={o.id} className="panel-card p-5 md:p-6 space-y-5 border border-[var(--panel-border)]">
@@ -209,17 +237,18 @@ export function OrderManager() {
                     </span>
                     {getOrderBadge(o.status)}
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${
-                        isPaid
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-amber-50 text-amber-800 border-amber-200'
-                      }`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${paymentBadge.className}`}
                     >
-                      {isPaid ? 'Pagado' : 'Pago pendiente'}
+                      {paymentBadge.label}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                      <FiUser className="w-3.5 h-3.5 text-slate-400" />
+                      {buyerLabel}
+                    </span>
+                    <span aria-hidden="true">·</span>
                     <span>{new Date(o.created_at).toLocaleString('es-BO')}</span>
                   </div>
                 </div>
@@ -312,7 +341,7 @@ export function OrderManager() {
                   <OrderChat
                     orderId={o.id}
                     peerRole="B2C"
-                    peerName={o.customer_name ?? 'Comprador'}
+                    peerName={buyerLabel}
                   />
                 </div>
               </div>

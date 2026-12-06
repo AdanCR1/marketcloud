@@ -190,7 +190,7 @@ export function StoreCatalog({
       .then((p) => {
         if (!controller.signal.aborted && p?.full_name) setCustomerName(p.full_name);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => controller.abort();
   }, [buyerAccess]);
 
@@ -335,6 +335,7 @@ export function StoreCatalog({
         {
           store_id: storeId,
           items: [{ product_id: selectedProduct.id, quantity: orderQuantity }],
+          customer_name: customerName.trim().slice(0, 120) || undefined,
           shipping_address: shippingAddress.trim() || undefined,
           notes: notes || undefined,
         },
@@ -458,9 +459,8 @@ export function StoreCatalog({
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className={`w-full sm:w-auto rounded-xl bg-white border border-slate-200 px-3 py-2.5 text-xs sm:text-sm text-slate-800 shadow-xs cursor-pointer truncate focus:outline-none focus:border-theme-primary ${
-                categories.length > 0 && conditions.length > 0 ? "col-span-2 sm:col-span-1" : ""
-              }`}
+              className={`w-full sm:w-auto rounded-xl bg-white border border-slate-200 px-3 py-2.5 text-xs sm:text-sm text-slate-800 shadow-xs cursor-pointer truncate focus:outline-none focus:border-theme-primary ${categories.length > 0 && conditions.length > 0 ? "col-span-2 sm:col-span-1" : ""
+                }`}
             >
               <option value="recent">Más recientes</option>
               <option value="price-asc">Precio: menor a mayor</option>
@@ -650,11 +650,10 @@ function ProductDetailModal({
               />
               {product.stock <= 5 && (
                 <span
-                  className={`absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide shadow-sm ${
-                    product.stock === 0
+                  className={`absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide shadow-sm ${product.stock === 0
                       ? "bg-red-50 border border-red-200 text-red-700"
                       : "bg-amber-50 border border-amber-300 text-amber-800"
-                  }`}
+                    }`}
                 >
                   {product.stock === 0 ? "Agotado" : `Últimas ${product.stock} und.`}
                 </span>
@@ -670,11 +669,10 @@ function ProductDetailModal({
                       key={m.id || idx}
                       type="button"
                       onClick={() => setActiveImageIndex(idx)}
-                      className={`relative w-16 h-16 rounded-xl overflow-hidden bg-slate-50 border-2 p-1 transition-all shrink-0 cursor-pointer ${
-                        activeImageIndex === idx
+                      className={`relative w-16 h-16 rounded-xl overflow-hidden bg-slate-50 border-2 p-1 transition-all shrink-0 cursor-pointer ${activeImageIndex === idx
                           ? "border-theme-primary ring-2 ring-theme-primary/20 scale-105"
                           : "border-slate-200 opacity-75 hover:opacity-100"
-                      }`}
+                        }`}
                     >
                       <FallbackImage
                         src={thumbUrl}
@@ -721,13 +719,12 @@ function ProductDetailModal({
                   {storeName}
                 </span>
                 <span
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
-                    product.stock === 0
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border ${product.stock === 0
                       ? "bg-red-50 border-red-200 text-red-700"
                       : product.stock <= 5
                         ? "bg-amber-50 border-amber-200 text-amber-800"
                         : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                  }`}
+                    }`}
                 >
                   {product.stock === 0
                     ? "Sin stock"
@@ -791,11 +788,10 @@ function ProductDetailModal({
 
               {!hasActiveQr && feedback && (
                 <div
-                  className={`p-3 rounded-xl text-xs font-medium border ${
-                    feedback.type === "success"
+                  className={`p-3 rounded-xl text-xs font-medium border ${feedback.type === "success"
                       ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                       : "bg-red-50 border-red-200 text-red-700"
-                  }`}
+                    }`}
                 >
                   {feedback.message}
                 </div>

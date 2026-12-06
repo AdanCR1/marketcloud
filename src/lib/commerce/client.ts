@@ -32,10 +32,11 @@ export async function commerceFetch<T>(path: string, init?: RequestInit): Promis
   return json.data;
 }
 
-export async function createOrder(
+export function createOrder(
   payload: {
     store_id: string;
-    items: { product_id: string; quantity: number }[];
+    items: Array<{ product_id: string; quantity: number }>;
+    customer_name?: string;
     shipping_address?: string;
     notes?: string;
   },
@@ -43,7 +44,10 @@ export async function createOrder(
 ) {
   return commerceFetch<PurchaseOrder>('/api/checkout', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+    headers: {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey,
+    },
     body: JSON.stringify(payload),
   });
 }

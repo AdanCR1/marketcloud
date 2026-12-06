@@ -3,54 +3,72 @@ import { apiError, isUuid, proxyCommerce, readJson, rejectCrossOrigin } from '..
 
 export const prerender = false;
 
-/** Crea un pedido en MS2 delegando precios y reserva de stock al backend */
 export const POST: APIRoute = async (ctx) => {
   const csrf = rejectCrossOrigin(ctx.request);
   if (csrf) return csrf;
-  if (!ctx.locals.session || !ctx.locals.token) return apiError('Sesión requerida', 401);
-  if (!['B2C', 'B2B'].includes(ctx.locals.session.role)) {
-    return apiError('Debes iniciar sesión como comprador', 403);
-  }
+
+  const session = ctx.locals.session;
+  if (!session || !ctx.locals.token) return apiError('Debes iniciar sesión.', 401);
+  if (!['B2C', 'B2B'].includes(session.role)) return apiError('Cuenta no autorizada para comprar.', 403);
 
   const body = await readJson(ctx.request);
-  if (!body || !isUuid(body.store_id) || !Array.isArray(body.items) || body.items.length < 1 || body.items.length > 30) {
-    return apiError('Pedido inválido', 400);
+  if (!body || typeof body !== 'object') return apiError('Solicitud inválida.', 400);
+
+  const storeId = typeof body.store_id === 'string' ? body.store_id : '';
+  if (!isUuid(storeId)) return apiError('store_id inválido.', 400);
+
+  if (session.role === 'B2B' && session.store_id === storeId) {
+    return apiError('No puedes crear pedidos en tu propia tienda.', 403);
   }
 
-  const items: { product_id: string; quantity: number }[] = [];
-  for (const it of body.items) {
-    if (!it || typeof it !== 'object') return apiError('Artículo inválido', 400);
-    const item = it as Record<string, unknown>;
-    if (!isUuid(item.product_id) || !Number.isInteger(item.quantity) || (item.quantity as number) < 1 || (item.quantity as number) > 100) {
-      return apiError('Producto o cantidad inválidos', 400);
+  const rawItems = Array.isArray(body.items) ? body.items : [];
+  if (rawItems.length === 0 || rawItems.length > 50) {
+    return apiError('Lista de productos inválida.', 400);
+  }
+
+  const items: Array<{ product_id: string; quantity: number }> = [];
+  for (const item of rawItems) {
+    const productId = typeof (item as any)?.product_id === 'string' ? (item as any).product_id : '';
+    const quantity = Number((item as any)?.quantity);
+    if (!isUuid(productId) || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      return apiError('Producto o cantidad inválida.', 400);
     }
-    items.push({
-      product_id: item.product_id,
-      quantity: item.quantity as number,
-    });
+    items.push({ product_id: productId, quantity });
   }
 
-  const key = ctx.request.headers.get('Idempotency-Key') || '';
-  if (!/^[a-zA-Z0-9_-]{8,128}$/.test(key)) return apiError('Idempotency-Key inválida', 400);
+  const idempotencyKey = (
+    ctx.request.headers.get('Idempotency-Key') ??
+    (typeof body.idempotency_key === 'string' ? body.idempotency_key : '')
+  ).trim();
+  if (idempotencyKey.length < 8 || idempotencyKey.length > 200) {
+    return apiError('Clave idempotente inválida.', 400);
+  }
+
+  const customerName =
+    typeof body.customer_name === 'string' && body.customer_name.trim().length > 0
+      ? body.customer_name.trim().slice(0, 120)
+      : undefined;
 
   const shippingAddress =
-    typeof body.shipping_address === 'string' && body.shipping_address.trim()
+    typeof body.shipping_address === 'string' && body.shipping_address.trim().length > 0
       ? body.shipping_address.trim().slice(0, 500)
       : undefined;
 
   const notes =
-    typeof body.notes === 'string' && body.notes.trim()
+    typeof body.notes === 'string' && body.notes.trim().length > 0
       ? body.notes.trim().slice(0, 500)
       : undefined;
 
   return proxyCommerce(ctx, 'MS2', '/api/orders', {
     method: 'POST',
-    idempotencyKey: key,
+    headers: { 'Idempotency-Key': idempotencyKey },
     body: {
-      store_id: body.store_id,
+      store_id: storeId,
       items,
-      ...(shippingAddress ? { shipping_address: shippingAddress } : {}),
-      ...(notes ? { notes } : {}),
+      idempotency_key: idempotencyKey,
+      customer_name: customerName,
+      shipping_address: shippingAddress,
+      notes,
     },
   });
 };

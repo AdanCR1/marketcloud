@@ -74,7 +74,7 @@ export function PaymentQR({ order, onClose, onPaid }: Props) {
   }, [qr?.expires_at]);
 
   useEffect(() => {
-    if (status === "PAID") return;
+    if (!qr?.payment_id || status === "PAID") return;
     let mounted = true;
     let polling = false;
     const controller = new AbortController();
@@ -83,11 +83,14 @@ export function PaymentQR({ order, onClose, onPaid }: Props) {
       if (document.hidden || polling) return;
       polling = true;
       try {
-        const next = await getPurchase(order.id, controller.signal);
+        const next = await commerceFetch<{ status: string }>(
+          `/api/payments/status/${encodeURIComponent(qr.payment_id)}`,
+          { signal: controller.signal }
+        );
         if (!mounted) return;
         setSynced(true);
-        setStatus(next.payment_status);
-        if (next.payment_status === "PAID") {
+        setStatus(next.status);
+        if (next.status === "PAID") {
           sessionStorage.removeItem(`marketcloud:qr:${order.id}`);
           onPaid?.();
         }
@@ -105,7 +108,7 @@ export function PaymentQR({ order, onClose, onPaid }: Props) {
       controller.abort();
       window.clearInterval(timer);
     };
-  }, [order.id, status]);
+  }, [qr?.payment_id, order.id, status]);
 
   useEffect(() => {
     const prevBody = document.body.style.overflow;
