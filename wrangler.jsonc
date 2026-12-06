@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "livemarket-front-core",
+  "name": "marketcloud",
   "compatibility_date": "2026-08-18",
   "compatibility_flags": [
     "nodejs_compat",
