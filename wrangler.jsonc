@@ -7,6 +7,12 @@
     "global_fetch_strictly_public"
   ],
   "vars": {
-    "PRO_CHECKOUT_VERIFIED": "true"
+    "PRO_CHECKOUT_VERIFIED": "true",
+    "MS5_CHAT_ENABLED": "true",
+    "MS5_URL": "https://livemarket-ms-messaging.soportenonis.workers.dev",
+    "PUBLIC_MS1_URL": "https://livemarket-ms-auth.jasoncortezreyes.workers.dev",
+    "PUBLIC_MS2_URL": "https://livemarket-ms-catalog.jasoncortezreyes.workers.dev",
+    "PUBLIC_MS3_URL": "https://livemarket-ms-media.jasoncortezreyes.workers.dev",
+    "PUBLIC_MS6_URL": "https://ms-pagos.0marketcloud0.workers.dev"
   }
 }
