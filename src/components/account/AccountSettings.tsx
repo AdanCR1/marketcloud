@@ -217,11 +217,10 @@ export function AccountSettings({ variant = 'customer' }: { variant?: 'customer'
       {notification && (
         <div
           role="status"
-          className={`p-4 rounded-2xl border flex items-center justify-between gap-3 shadow-xs ${
-            notification.type === 'success'
+          className={`p-4 rounded-2xl border flex items-center justify-between gap-3 shadow-xs ${notification.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : 'bg-red-50 border-red-200 text-red-700'
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2.5 text-sm font-medium">
             {notification.type === 'success' ? (
@@ -295,11 +294,10 @@ export function AccountSettings({ variant = 'customer' }: { variant?: 'customer'
             role="tab"
             aria-selected={activeTab === 'identity'}
             onClick={() => setActiveTab('identity')}
-            className={`py-2.5 px-2 sm:px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'identity'
+            className={`py-2.5 px-2 sm:px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${activeTab === 'identity'
                 ? 'bg-gradient-to-r from-sky-600 to-cyan-500 text-white shadow-sm shadow-sky-500/20'
                 : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
-            }`}
+              }`}
           >
             <FiUser className="w-4 h-4 shrink-0" />
             <span>Datos</span>
@@ -310,11 +308,10 @@ export function AccountSettings({ variant = 'customer' }: { variant?: 'customer'
             role="tab"
             aria-selected={activeTab === 'banking'}
             onClick={() => setActiveTab('banking')}
-            className={`py-2.5 px-2 sm:px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'banking'
+            className={`py-2.5 px-2 sm:px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${activeTab === 'banking'
                 ? 'bg-gradient-to-r from-sky-600 to-cyan-500 text-white shadow-sm shadow-sky-500/20'
                 : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
-            }`}
+              }`}
           >
             <FiCreditCard className="w-4 h-4 shrink-0" />
             <span>Cuenta Bancaria</span>
@@ -325,11 +322,10 @@ export function AccountSettings({ variant = 'customer' }: { variant?: 'customer'
             role="tab"
             aria-selected={activeTab === 'security'}
             onClick={() => setActiveTab('security')}
-            className={`py-2.5 px-2 sm:px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === 'security'
+            className={`py-2.5 px-2 sm:px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${activeTab === 'security'
                 ? 'bg-gradient-to-r from-sky-600 to-cyan-500 text-white shadow-sm shadow-sky-500/20'
                 : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
-            }`}
+              }`}
           >
             <FiShield className="w-4 h-4 shrink-0" />
             <span>Seguridad</span>
@@ -341,20 +337,18 @@ export function AccountSettings({ variant = 'customer' }: { variant?: 'customer'
       {isMerchant && (
         <section
           aria-label="Estado del plan comercial"
-          className={`relative overflow-hidden rounded-2xl border p-5 sm:p-6 shadow-sm ${
-            planState.canAcceptOrders === true
+          className={`relative overflow-hidden rounded-2xl border p-5 sm:p-6 shadow-sm ${planState.canAcceptOrders === true
               ? 'bg-gradient-to-r from-emerald-50 via-white to-sky-50 border-emerald-200'
               : 'bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-600 border-sky-500 text-white shadow-md shadow-sky-600/15'
-          }`}
+            }`}
         >
           <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <div
-                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
-                  planState.canAcceptOrders === true
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${planState.canAcceptOrders === true
                     ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
                     : 'bg-white/20 text-white border border-white/25 backdrop-blur-xs'
-                }`}
+                  }`}
               >
                 {planState.canAcceptOrders === true ? (
                   <FiAward className="w-5 h-5" />
@@ -366,11 +360,10 @@ export function AccountSettings({ variant = 'customer' }: { variant?: 'customer'
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full ${
-                      planState.canAcceptOrders === true
+                    className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full ${planState.canAcceptOrders === true
                         ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                         : 'bg-white/20 text-white'
-                    }`}
+                      }`}
                   >
                     {planState.loading
                       ? 'Verificando plan...'
@@ -381,18 +374,16 @@ export function AccountSettings({ variant = 'customer' }: { variant?: 'customer'
                 </div>
 
                 <h2
-                  className={`text-base sm:text-lg font-bold leading-snug ${
-                    planState.canAcceptOrders === true ? 'text-slate-900' : 'text-white'
-                  }`}
+                  className={`text-base sm:text-lg font-bold leading-snug ${planState.canAcceptOrders === true ? 'text-slate-900' : 'text-white'
+                    }`}
                 >
                   {planState.canAcceptOrders === true
                     ? 'Tu tienda tiene las ventas en línea habilitadas'
                     : 'Hazte Pro y activa ventas con QR y custodia Escrow'}
                 </h2>
                 <p
-                  className={`text-xs leading-relaxed ${
-                    planState.canAcceptOrders === true ? 'text-slate-600' : 'text-white/90'
-                  }`}
+                  className={`text-xs leading-relaxed ${planState.canAcceptOrders === true ? 'text-slate-600' : 'text-white/90'
+                    }`}
                 >
                   {planState.canAcceptOrders === true
                     ? 'Puedes recibir pagos protegidos, gestionar pedidos y comunicarte con compradores.'
@@ -403,11 +394,10 @@ export function AccountSettings({ variant = 'customer' }: { variant?: 'customer'
 
             <a
               href="/planes"
-              className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-all shrink-0 ${
-                planState.canAcceptOrders === true
+              className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-all shrink-0 ${planState.canAcceptOrders === true
                   ? 'bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 shadow-xs'
                   : 'bg-white hover:bg-sky-50 text-sky-700 shadow-md'
-              }`}
+                }`}
             >
               <span>{planState.canAcceptOrders === true ? 'Gestionar plan' : 'Hazte Pro'}</span>
               <FiArrowRight className="w-4 h-4" />
@@ -480,11 +470,10 @@ export function AccountSettings({ variant = 'customer' }: { variant?: 'customer'
                   </p>
                 </div>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 ${
-                    hasBankAccount
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 ${hasBankAccount
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                       : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                  }`}
+                    }`}
                 >
                   {hasBankAccount ? 'Registrada' : 'Sin configurar'}
                 </span>
@@ -652,7 +641,9 @@ export function AccountSettings({ variant = 'customer' }: { variant?: 'customer'
                   </label>
                   <input
                     id="accountHolder"
+                    name="bank_account_holder"
                     type="text"
+                    autoComplete="name"
                     required
                     minLength={3}
                     maxLength={120}
@@ -671,7 +662,7 @@ export function AccountSettings({ variant = 'customer' }: { variant?: 'customer'
                     id="bankPassword"
                     type="password"
                     required
-                    autoComplete="current-password"
+                    autoComplete="new-password"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="••••••••"

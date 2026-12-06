@@ -53,7 +53,9 @@ export interface PurchaseOrder {
 
 export interface GeneratedPaymentQR {
   payment_id: string;
+  bnb_qr_id?: string;
   qr_token: string;
+  qr_image_base64: string;
   amount: string | number;
   currency: 'BOB';
   purpose: 'ORDER_PAYMENT';

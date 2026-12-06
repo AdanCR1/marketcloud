@@ -20,7 +20,6 @@ type Props = {
 
 export function PaymentQR({ order, onClose, onPaid }: Props) {
   const [qr, setQr] = useState<GeneratedPaymentQR | null>(null);
-  const [svg, setSvg] = useState("");
   const [status, setStatus] = useState(order.payment_status);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,22 +31,32 @@ export function PaymentQR({ order, onClose, onPaid }: Props) {
     try {
       const cached = sessionStorage.getItem(key);
       if (cached) {
-        const parsed = JSON.parse(cached) as GeneratedPaymentQR;
-        if (new Date(parsed.expires_at).getTime() > Date.now()) {
-          setQr(parsed);
+        const parsed = JSON.parse(cached) as Partial<GeneratedPaymentQR>;
+        if (
+          typeof parsed.qr_image_base64 === "string" &&
+          parsed.qr_image_base64.length > 50 &&
+          typeof parsed.expires_at === "string" &&
+          new Date(parsed.expires_at).getTime() > Date.now()
+        ) {
+          setQr(parsed as GeneratedPaymentQR);
           return;
         }
+        sessionStorage.removeItem(key);
       }
-    } catch {}
+    } catch {
+      sessionStorage.removeItem(key);
+    }
     void generate();
   }, [order.id]);
 
   async function generate() {
     setBusy(true);
     setError("");
-    setSvg("");
     try {
       const payment = await createOrderQR(order.id, `mc-payment-${order.id}`);
+      if (!payment.qr_image_base64 || payment.qr_image_base64.length < 50) {
+        throw new Error("El servidor no devolvió la imagen del QR Simple.");
+      }
       setNow(Date.now());
       setQr(payment);
       sessionStorage.setItem(`marketcloud:qr:${order.id}`, JSON.stringify(payment));
@@ -57,29 +66,6 @@ export function PaymentQR({ order, onClose, onPaid }: Props) {
       setBusy(false);
     }
   }
-
-  useEffect(() => {
-    if (!qr) return;
-    let cancelled = false;
-    import("qrcode")
-      .then((mod) =>
-        mod.toString(qr.qr_token, {
-          type: "svg",
-          margin: 2,
-          width: 260,
-          color: { dark: "#0f172a", light: "#ffffff" },
-        })
-      )
-      .then((s) => {
-        if (!cancelled) setSvg(s);
-      })
-      .catch(() => {
-        if (!cancelled) setError("No se pudo dibujar el QR");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [qr?.qr_token]);
 
   useEffect(() => {
     if (!qr) return;
@@ -134,6 +120,11 @@ export function PaymentQR({ order, onClose, onPaid }: Props) {
     };
   }, [onClose]);
 
+  const qrImageSrc = qr?.qr_image_base64
+    ? qr.qr_image_base64.startsWith("data:")
+      ? qr.qr_image_base64
+      : `data:image/png;base64,${qr.qr_image_base64}`
+    : "";
   const remaining = qr ? Math.max(0, Math.ceil((Date.parse(qr.expires_at) - now) / 1000)) : 0;
   const expired = !!qr && remaining === 0;
 
@@ -143,7 +134,7 @@ export function PaymentQR({ order, onClose, onPaid }: Props) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Pago QR"
+      aria-label="Pago QR Simple"
       onClick={onClose}
       className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-hidden animate-fade-in"
     >
@@ -162,10 +153,10 @@ export function PaymentQR({ order, onClose, onPaid }: Props) {
 
         <div className="space-y-1">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-[#0284c7] text-[11px] font-bold uppercase tracking-wider">
-            <FiCreditCard className="w-3.5 h-3.5" /> Pagar pedido con QR
+            <FiCreditCard className="w-3.5 h-3.5" /> Pagar con QR Simple
           </span>
           <p className="text-xs text-slate-500 pt-1">
-            Pedido #{order.id.slice(0, 8)} · Custodia Escrow
+            Pedido #{order.id.slice(0, 8)} · Protección Escrow
           </p>
           <p className="text-3xl font-extrabold text-slate-950 tracking-tight">
             {formatBOB(qr?.amount ?? order.total)}
@@ -175,19 +166,22 @@ export function PaymentQR({ order, onClose, onPaid }: Props) {
         {status === "PAID" ? (
           <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center justify-center gap-2">
             <FiCheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
-            <span>Pago confirmado. Tu pedido ya está registrado para preparación.</span>
+            <span>Pago confirmado por el BNB. Tu pedido ya está registrado para envío.</span>
           </div>
         ) : (
           <>
             <div className="inline-flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-50 border border-slate-200 mx-auto min-h-[240px] min-w-[240px]">
-              {svg && !expired ? (
-                <div
-                  className="w-[240px] max-w-full rounded-xl bg-white p-2 border border-slate-200 shadow-xs [&>svg]:w-full [&>svg]:h-auto"
-                  dangerouslySetInnerHTML={{ __html: svg }}
+              {qrImageSrc && !expired ? (
+                <img
+                  src={qrImageSrc}
+                  alt="QR Simple BNB para pago de pedido"
+                  width={240}
+                  height={240}
+                  className="w-[240px] h-[240px] max-w-full rounded-xl bg-white p-2 border border-slate-200 shadow-xs object-contain"
                 />
               ) : (
                 <span className="text-slate-600 text-sm font-medium px-4">
-                  {busy ? "Generando QR…" : expired ? "QR vencido" : "Preparando código QR…"}
+                  {busy ? "Generando QR Simple…" : expired ? "QR vencido" : "Preparando código QR…"}
                 </span>
               )}
             </div>
@@ -206,8 +200,8 @@ export function PaymentQR({ order, onClose, onPaid }: Props) {
             <div className="rounded-xl bg-sky-50/80 border border-sky-200/80 p-3 text-xs text-sky-900 flex items-start gap-2 text-left">
               <FiLock className="w-4 h-4 text-[#0284c7] shrink-0 mt-0.5" />
               <p className="leading-relaxed">
-                Escanea el QR desde <strong>Solari Móvil</strong> y confirma con tu PIN dentro de la app. Nunca
-                ingreses tu PIN bancario en esta página.
+                Escanea este <strong>QR Simple</strong> desde tu aplicación bancaria (BNB, Banco Unión, BISA u otro
+                banco de Bolivia). Los fondos quedan protegidos bajo custodia Escrow hasta confirmar la entrega.
               </p>
             </div>
 

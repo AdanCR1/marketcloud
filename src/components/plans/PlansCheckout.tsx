@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import QRCode from 'qrcode';
 import {
   FiAlertCircle,
   FiAward,
@@ -13,7 +12,6 @@ import {
   FiLock,
   FiMail,
   FiRefreshCw,
-  FiShield,
   FiX,
   FiZap,
 } from 'react-icons/fi';
@@ -32,17 +30,20 @@ type Subscription = {
 
 type GeneratedQr = {
   payment_id: string;
+  bnb_qr_id?: string;
   qr_token: string;
+  qr_image_base64: string;
   amount: number | string;
   currency: string;
   expires_at: string;
 };
 
 type Payment = {
-  id: string;
+  payment_id?: string;
+  id?: string;
   status: string;
-  requested_plan: string;
   amount: number | string;
+  voucher_id?: string | null;
   paid_at: string | null;
 };
 
@@ -83,25 +84,25 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const FREE_FEATURES = [
-  { text: 'Escaparate público de tienda en MarketCloud', included: true },
-  { text: 'Gestión de catálogo con atributos y hasta 3 imágenes WebP', included: true },
-  { text: 'Modo Live para destacar productos y compartir enlaces', included: true },
-  { text: 'Checkout con reserva de inventario y pagos QR', included: false },
-  { text: 'Custodia Escrow, chat por pedido y logística GPS', included: false },
+  { text: 'Escaparate público de tienda tecnológica en MarketCloud', included: true },
+  { text: 'Gestión de catálogo con atributos y hasta 100 productos', included: true },
+  { text: 'Subida directa de fotografías de productos en múltiples formatos', included: true },
+  { text: 'Checkout con reserva de inventario y cobros QR Simple (BNB)', included: false },
+  { text: 'Custodia Escrow por eventos y chat con evidencia fotográfica', included: false },
 ];
 
 const PRO_FEATURES = [
-  { text: 'Todo lo incluido en el plan FREE', included: true },
-  { text: 'Ventas habilitadas con reserva automática de stock', included: true },
-  { text: 'Cobros QR con Solari Móvil y custodia temporal Escrow', included: true },
-  { text: 'Pedidos para recogida en tienda (PICKUP) y envío a domicilio', included: true },
-  { text: 'Flota propia en Sucre Delivery + rastreo GPS en tiempo casi real', included: true },
-  { text: 'Mensajería privada por pedido y panel de ingresos acreditados', included: true },
+  { text: 'Todo lo incluido en el plan FREE (hasta 500 productos)', included: true },
+  { text: 'Ventas habilitadas con reserva automática de stock ACID', included: true },
+  { text: 'Cobros interoperables con QR Simple vía Open Banking (BNB)', included: true },
+  { text: 'Protección Escrow por eventos con liberación o reembolso auditable', included: true },
+  { text: 'Chat privado por pedido con envío de fotografías de respaldo', included: true },
+  { text: 'Desembolsos directos a tu cuenta bancaria registrada', included: true },
 ];
 
 const ENTERPRISE_FEATURES = [
-  { text: 'Todo lo incluido en el plan PRO', included: true },
-  { text: 'Operación multi-sucursal y flotas ampliadas', included: true },
+  { text: 'Todo lo incluido en el plan PRO sin límite de productos', included: true },
+  { text: 'Operación multi-sucursal para comercios tecnológicos', included: true },
   { text: 'Acompañamiento técnico e integraciones a medida', included: true },
   { text: 'Facturación y condiciones comerciales personalizadas', included: true },
 ];
@@ -118,7 +119,6 @@ export function PlansCheckout({
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
   const [qr, setQr] = useState<GeneratedQr | null>(null);
-  const [qrImage, setQrImage] = useState('');
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const generating = useRef(false);
   const storageKey = subscription ? `mc:subscription:${subscription.store_id}:PRO` : null;
@@ -145,26 +145,17 @@ export function PlansCheckout({
     if (!storageKey) return;
     try {
       const saved = sessionStorage.getItem(`${storageKey}:qr`);
-      if (saved) setQr(JSON.parse(saved) as GeneratedQr);
+      if (!saved) return;
+      const parsed = JSON.parse(saved) as Partial<GeneratedQr>;
+      if (typeof parsed.qr_image_base64 === 'string' && parsed.qr_image_base64.length > 50) {
+        setQr(parsed as GeneratedQr);
+      } else {
+        sessionStorage.removeItem(`${storageKey}:qr`);
+      }
     } catch {
-      // El reintento conserva la misma obligación mientras la pestaña pueda guardar la clave.
+      sessionStorage.removeItem(`${storageKey}:qr`);
     }
   }, [storageKey]);
-
-  useEffect(() => {
-    if (!qr) return;
-    let cancelled = false;
-    QRCode.toDataURL(qr.qr_token, { width: 300, margin: 2, errorCorrectionLevel: 'M' })
-      .then((img) => {
-        if (!cancelled) setQrImage(img);
-      })
-      .catch(() => {
-        if (!cancelled) setError('Error al dibujar QR');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [qr?.qr_token]);
 
   useEffect(() => {
     if (!qr) return;
@@ -253,7 +244,6 @@ export function PlansCheckout({
         body: JSON.stringify({ plan: 'PRO', idempotency_key: key }),
       });
       setNow(Date.now());
-      setQrImage('');
       setPayment(null);
       setQr(created);
       setQrModalOpen(true);
@@ -266,6 +256,11 @@ export function PlansCheckout({
     }
   }
 
+  const qrImageSrc = qr?.qr_image_base64
+    ? qr.qr_image_base64.startsWith('data:')
+      ? qr.qr_image_base64
+      : `data:image/png;base64,${qr.qr_image_base64}`
+    : '';
   const remaining = qr ? Math.max(0, Math.ceil((Date.parse(qr.expires_at) - now) / 1000)) : 0;
   const expired = !!qr && remaining === 0;
   const hasActiveQr = qr !== null && payment?.status !== 'PAID' && !expired;
@@ -299,10 +294,11 @@ export function PlansCheckout({
       <section className="rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
           <div
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${subscription?.can_accept_orders
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+              subscription?.can_accept_orders
                 ? 'bg-emerald-50 border border-emerald-200 text-emerald-600'
                 : 'bg-sky-50 border border-sky-200 text-sky-600'
-              }`}
+            }`}
           >
             {subscription?.can_accept_orders ? (
               <FiAward className="w-6 h-6" />
@@ -325,10 +321,11 @@ export function PlansCheckout({
               </span>
               {!loading && subscription && (
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${subscription.can_accept_orders
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                    subscription.can_accept_orders
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : 'bg-amber-50 text-amber-800 border-amber-200'
-                    }`}
+                  }`}
                 >
                   {subscription.can_accept_orders ? 'Compras habilitadas' : 'Solo catálogo'}
                 </span>
@@ -383,7 +380,7 @@ export function PlansCheckout({
                 <span className="text-xs text-slate-500">/ siempre</span>
               </div>
               <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                Ideal para dar visibilidad a tu tienda y mostrar tu inventario durante transmisiones en vivo.
+                Ideal para dar visibilidad a tu tienda tecnológica en Sucre y exhibir tu catálogo digital.
               </p>
             </div>
 
@@ -443,7 +440,7 @@ export function PlansCheckout({
                 <span className="text-xs font-medium text-slate-500">/ 30 días</span>
               </div>
               <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                Desbloquea el ciclo completo de compraventa protegida: reservas, cobros QR, Escrow, chat y envíos.
+                Desbloquea el ciclo completo de compraventa protegida: reservas, QR Simple BNB, Escrow y chat auditable.
               </p>
             </div>
 
@@ -477,9 +474,9 @@ export function PlansCheckout({
                 hasActiveQr
                   ? false
                   : !checkoutEnabled ||
-                  !priceVerified ||
-                  working ||
-                  (qr !== null && payment?.status !== 'PAID' && (!payment || syncError))
+                    !priceVerified ||
+                    working ||
+                    (qr !== null && payment?.status !== 'PAID' && (!payment || syncError))
               }
               onClick={() => (hasActiveQr ? setQrModalOpen(true) : void generate())}
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-600 via-cyan-500 to-teal-500 hover:brightness-105 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-sky-500/25 transition-all inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
@@ -517,7 +514,7 @@ export function PlansCheckout({
                 <span className="text-2xl font-extrabold text-slate-900">Personalizado</span>
               </div>
               <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                Pensado para comercios con múltiples sucursales, flotas dedicadas o necesidades de integración específicas.
+                Pensado para comercios con múltiples sucursales o necesidades de integración específicas.
               </p>
             </div>
 
@@ -555,8 +552,7 @@ export function PlansCheckout({
         </section>
       </div>
 
-      {/* Sección de Pago QR activa */}
-      {/* Modal centrado de Pago QR */}
+      {/* Modal centrado de Pago QR Simple BNB */}
       {qr &&
         qrModalOpen &&
         typeof document !== 'undefined' &&
@@ -583,7 +579,7 @@ export function PlansCheckout({
 
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-bold uppercase tracking-wider">
-                  <FiCreditCard className="w-3.5 h-3.5" /> Pago de suscripción PRO
+                  <FiCreditCard className="w-3.5 h-3.5" /> Pago QR Simple · Plan PRO
                 </span>
                 <p className="text-3xl font-extrabold text-slate-900 pt-1">{money(qr.amount)}</p>
               </div>
@@ -591,18 +587,18 @@ export function PlansCheckout({
               {payment?.status === 'PAID' ? (
                 <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 text-sm font-semibold flex items-center justify-center gap-2">
                   <FiCheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
-                  <span>Pago confirmado por MS6. Tu plan PRO ya se encuentra activo.</span>
+                  <span>Pago confirmado por el BNB. Tu plan PRO ya se encuentra activo.</span>
                 </div>
               ) : (
                 <>
                   <div className="inline-flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                    {qrImage && !expired && checkoutEnabled ? (
+                    {qrImageSrc && !expired && checkoutEnabled ? (
                       <img
-                        className="mx-auto rounded-xl bg-white p-2.5 shadow-sm border border-slate-200"
+                        className="mx-auto rounded-xl bg-white p-2.5 shadow-sm border border-slate-200 object-contain"
                         width={250}
                         height={250}
-                        src={qrImage}
-                        alt="QR de pago de suscripción"
+                        src={qrImageSrc}
+                        alt="QR Simple BNB para suscripción PRO"
                       />
                     ) : (
                       <div className="w-[250px] h-[250px] flex items-center justify-center text-sm font-semibold text-amber-700 px-4">
@@ -627,14 +623,14 @@ export function PlansCheckout({
                   <div className="rounded-xl bg-sky-50/80 border border-sky-200/80 p-3.5 text-xs text-sky-900 flex items-start gap-2 text-left">
                     <FiLock className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
                     <p className="leading-relaxed">
-                      Escanea este QR desde <strong>Solari Móvil</strong> y autoriza la operación con tu PIN dentro de
-                      la aplicación. Nunca introduzcas tu PIN en el navegador.
+                      Escanea este <strong>QR Simple</strong> desde tu aplicación bancaria (BNB, Banco Unión, BISA u otro
+                      banco de Bolivia). El estado se actualizará automáticamente tras confirmar el pago.
                     </p>
                   </div>
 
                   {syncError && (
                     <p className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
-                      No se pudo comprobar el pago. Verifica tu saldo/historial antes de repetir la operación.
+                      No se pudo comprobar el pago. Verifica tu historial bancario antes de repetir la operación.
                     </p>
                   )}
 
