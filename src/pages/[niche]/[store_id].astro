@@ -1,0 +1,180 @@
+---
+/**
+ * Catálogo de la Tienda
+ * Ruta: /[niche]/[store_id]
+ * SSR: esta página se renderiza dinámicamente porque los store_id son desconocidos en build time.
+ */
+import NotFound from "../404.astro";
+import Layout from "../../layouts/Layout.astro";
+import { StoreCatalog } from "../../components/store/StoreCatalog";
+import { FallbackImage } from "../../components/ui/FallbackImage";
+import { getNicheConfig } from "../../lib/niches";
+import { StoreService, InventoryService } from "../../lib/types/services";
+import { buildMediaUrl } from "../../lib/constants";
+
+const { niche, store_id } = Astro.params;
+const session = Astro.locals.session;
+const buyerAccess = !session ? "guest"
+  : session.role === "B2B" && session.store_id === store_id ? "owner"
+  : session.role === "B2C" || session.role === "B2B" ? "buyer"
+  : "restricted";
+
+const nicheConfig = getNicheConfig("tecnologia")!;
+const storeResult = niche === "tecnologia" && store_id && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(store_id)
+  ? await StoreService.getStoreById(store_id)
+  : { data: null, status: 404 };
+const store = storeResult.data;
+Astro.response.headers.set("Cache-Control", "no-store");
+const productId = Astro.url.searchParams.get("producto") ?? undefined;
+const catalog = store && productId
+  ? await InventoryService.getProductsByStore(store.profile_id)
+  : undefined;
+const initialProducts = catalog?.data?.filter(product =>
+  product.store_id === store?.profile_id);
+const missing = storeResult.status === 404 ||
+  Boolean(initialProducts && !initialProducts.some(product => product.id === productId));
+const unavailable = !store || Boolean(catalog && !initialProducts);
+if (missing) Astro.response.status = 404;
+else if (unavailable) Astro.response.status = 503;
+const storeName = store?.store_name ?? "Tienda";
+const logoUrl = store?.logo_url ? buildMediaUrl(store.logo_url) : undefined;
+---
+
+{missing ? <NotFound /> : unavailable || !store ? <Layout title="Tienda no disponible"><main class="mx-auto max-w-7xl p-8"><p class="text-slate-700">No pudimos consultar la tienda.</p><a class="underline text-[#0284c7] font-semibold" href={Astro.url.pathname + Astro.url.search}>Reintentar</a></main></Layout> :
+<Layout
+  title={storeName}
+  description={`Catálogo de productos de ${storeName}. ${nicheConfig.description}`}
+  themeClass={nicheConfig.theme}
+  activeNiche={nicheConfig.slug}
+>
+  <main class="min-h-screen">
+    <!-- Header de la tienda (Limpio sin gradiente) -->
+    <section class="border-b border-slate-200/40 bg-white/40 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 md:py-10">
+        <!-- Breadcrumb -->
+        <nav
+          class="flex items-center gap-2 text-xs md:text-sm text-slate-500 mb-5 flex-wrap font-medium"
+          aria-label="Navegación"
+        >
+          <a
+            href="/"
+            class="hover:text-[#0284c7] transition-colors no-underline text-slate-500"
+          >
+            Mercado
+          </a>
+          <svg
+            class="w-3.5 h-3.5 text-slate-400 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M9 5l7 7-7 7"></path>
+          </svg>
+          <a
+            href={`/${nicheConfig.slug}`}
+            class="hover:text-[#0284c7] transition-colors no-underline text-slate-500"
+          >
+            {nicheConfig.label}
+          </a>
+          <svg
+            class="w-3.5 h-3.5 text-slate-400 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M9 5l7 7-7 7"></path>
+          </svg>
+          <span class="text-[#0284c7] font-semibold truncate">{storeName}</span>
+        </nav>
+
+        {
+          store ? (
+            <div class="flex items-center gap-4 md:gap-6">
+              {/* Logo de la tienda */}
+              <div class="w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 p-1.5 shadow-sm shrink-0">
+                <FallbackImage
+                  client:load
+                  src={logoUrl}
+                  alt={`Logo de ${storeName}`}
+                  fallbackName={storeName}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+
+              {/* Info de la tienda */}
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-3 flex-wrap">
+                  <h1 class="text-2xl md:text-3xl font-display font-extrabold text-slate-900 tracking-tight">
+                    {storeName}
+                  </h1>
+                </div>
+
+                <div class="flex items-center gap-2.5 mt-1.5 text-xs md:text-sm text-slate-600 flex-wrap">
+                  {(store.city || store.local_address) && (
+                    <span class="inline-flex items-center gap-1.5 font-medium">
+                      <svg
+                        class="w-4 h-4 text-[#0284c7] shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                        />
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
+                      </svg>
+                      {store.city || "Sucre"}
+                    </span>
+                  )}
+                  {store.local_address && (
+                    <>
+                      <span class="text-slate-300 hidden sm:inline">•</span>
+                      <span class="text-slate-500">{store.local_address}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl skeleton-shimmer" />
+              <div class="space-y-2">
+                <div class="h-7 w-48 rounded-lg skeleton-shimmer" />
+                <div class="h-4 w-32 rounded skeleton-shimmer" />
+              </div>
+            </div>
+          )
+        }
+      </div>
+    </section>
+
+    <!-- Catálogo (isla React) -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <StoreCatalog
+        client:load
+        storeId={store.profile_id}
+        productId={productId}
+        initialProducts={initialProducts}
+        buyerAccess={buyerAccess}
+        loginUrl={`/login?next=${encodeURIComponent(Astro.url.pathname)}`}
+        storeName={storeName}
+      />
+    </section>
+  </main>
+</Layout>}
