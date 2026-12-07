@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { apiError, isUuid, proxyCommerce } from '../../../lib/server/commerce-proxy';
+import { apiError, isUuid, proxyCommerce } from '../../../../lib/server/commerce-proxy';
 
 export const prerender = false;
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { createOrderQR, getPurchase } from "../../lib/commerce/client";
+import { commerceFetch, createOrderQR } from "../../lib/commerce/client";
 import type { GeneratedPaymentQR, PurchaseOrder } from "../../lib/types/commerce";
 import { formatBOB } from "../../lib/types/commerce";
 import {
