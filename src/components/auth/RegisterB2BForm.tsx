@@ -83,8 +83,16 @@ export default function RegisterB2BForm() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setError("El archivo seleccionado debe ser una imagen.");
+    const ext = file.name.includes(".")
+      ? `.${file.name.split(".").pop()?.toLowerCase()}`
+      : file.type || "desconocido";
+
+    if (
+      !file.type.startsWith("image/") ||
+      file.type === "image/svg+xml" ||
+      ext === ".svg"
+    ) {
+      setError(`Formato no permitido (${ext}). Sube una imagen válida (JPG, PNG, WebP, AVIF, GIF o HEIC).`);
       return;
     }
 
