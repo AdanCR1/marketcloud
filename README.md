@@ -1,5 +1,7 @@
 # MARKETCLOUD Front Core
 
+**Versión:** `0.0.1`
+
 Frontend de MARKETCLOUD, un marketplace de tecnología en Sucre para descubrir tiendas,
 productos y transmisiones en vivo. Usa Astro para las páginas y el renderizado
 server-side, y React para las islas interactivas.
